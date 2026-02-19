@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CW STUDIO - DEFINITIVE PLAYGROUND</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+    <style>
+        :root { --accent: #ff0000; --ui-bg: rgba(20,20,20,0.95); }
+        body { margin: 0; overflow: hidden; background: #000; font-family: 'Segoe UI', sans-serif; touch-action: none; user-select: none; }
+        
+        /* MAP SELECTOR (Animasiyalı) */
+        #map-menu {
+            position: absolute; width: 100%; height: 100%; background: #0a0a0a;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 2000;
+            transition: 0.5s;
+        }
+        .map-card {
+            width: 200px; padding: 20px; margin: 10px; border: 2px solid #333;
+            color: white; cursor: pointer; text-align: center; border-radius: 10px;
+        }
+        .map-card:hover { border-color: var(--accent); background: #111; }
+
+        /* SIDEBAR (İşlək və Səliqəli) */
+        #game-ui { display: none; }
+        #sidebar {
+            position: absolute; left: 0; top: 0; width: 180px; height: 100vh;
+            background: var(--ui-bg); border-right: 2px solid #333; z-index: 1000;
+            overflow-y: auto; color: white;
+        }
+        .section-label { padding: 10px; font-size: 11px; color: #555; text-transform: uppercase; background: #000; }
+        .item-btn {
+            width: 90%; margin: 5px 5%; padding: 12px; background: #222;
+            border: 1px solid #444; color: #ddd; cursor: pointer; text-align: left;
+            border-radius: 5px; font-size: 13px; transition: 0.2s;
+        }
+        .item-btn:active { transform: scale(0.95); background: var(--accent); }
+        .active { border-left: 4px solid var(--accent); background: #333 !important; }
+
+        #top-bar {
+            position: absolute; top: 0; left: 180px; right: 0; height: 40px;
+            background: rgba(0,0,0,0.6); display: flex; align-items: center; padding: 0 15px;
+            color: #4ecca3; font-size: 12px; pointer-events: none;
+        }
+        
+        canvas { touch-action: none; }
+    </style>
+</head>
+<body>
+
+<div id="map-menu">
+    <h1 style="color: var(--accent); letter-spacing: 5px;">CW STUDIO</h1>
+    <div style="display: flex; flex-wrap: wrap; justify-content: center;">
+        <div class="map-card" onclick="initGame('#151515')">🏢 LABORATORİYA</div>
+        <div class="map-card" onclick="initGame('#222')">🏗️ TİKİNTİ</div>
+        <div class="map-card" onclick="initGame('#050505')">🌑 QARA OTAQ</div>
+    </div>
+</div>
+
+<div id="game-ui">
+    <div id="top-bar">CW ENGINE v5.0 | HIGH PERFORMANCE | GORE ACTIVE</div>
+    <div id="sidebar">
+        <div class="section-label">LIVING</div>
+        <button class="item-btn active" id="b-spawn_melon" onclick="m('spawn_melon')">🟢 MELON</button>
+        <button class="item-btn" id="b-spawn_bot" onclick="m('spawn_bot')">🤖 ROBOT</button>
+
+        <div class="section-label">WEAPONS</div>
+        <button class="item-btn" id="b-gun_ak" onclick="m('gun_ak')">🔫 AK-47</button>
+        <button class="item-btn" id="b-gun_sniper" onclick="m('gun_sniper')">🎯 SNIPER</button>
+        <button class="item-btn" id="b-knife" onclick="m('knife')">🔪 BIÇAQ</button>
+        <button class="item-btn" id="b-chainsaw" onclick="m('chainsaw')">⚙️ MİŞAR</button>
+
+        <div class="section-label">EXPLOSIVES</div>
+        <button class="item-btn" id="b-bomb_tnt" onclick="m('bomb_tnt')">🧨 TNT</button>
+        <button class="item-btn" id="b-bomb_nuke" onclick="m('bomb_nuke')">☢️ NUKE</button>
+
+        <div class="section-label">OBJECTS</div>
+        <button class="item-btn" id="b-obj_box" onclick="m('obj_box')">📦 QUTU</button>
+        <button class="item-btn" id="b-obj_brick" onclick="m('obj_brick')">🧱 KƏRPİC</button>
+        
+        <div class="section-label">SYSTEM</div>
+        <button class="item-btn" style="color: #ff4e4e;" onclick="location.reload()">♻️ RESET</button>
+    </div>
+</div>
+
+<script>
+const { Engine, Render, Runner, World, Bodies, Composite, Body, Constraint, MouseConstraint, Mouse, Vector } = Matter;
+
+let engine, render, world, currentMode = 'spawn_melon';
+
+function m(mode) { 
+    currentMode = mode;
+    document.querySelectorAll('.item-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('b-' + mode).classList.add('active');
+}
+
+function initGame(bgColor) {
+    document.getElementById('map-menu').style.opacity = '0';
+    setTimeout(() => {
+        document.getElementById('map-menu').style.display = 'none';
+        document.getElementById('game-ui').style.display = 'block';
+    }, 500);
+
+    engine = Engine.create({ gravity: { y: 1.3 } });
+    world = engine.world;
+
+    render = Render.create({
+        element: document.body,
+        engine: engine,
+        options: {
+            width: window.innerWidth,
+            height: window.innerHeight,
+            wireframes: false,
+            background: bgColor
+        }
+    });
+
+    Render.run(render);
+    Runner.run(Runner.create(), engine);
+
+    const ground = Bodies.rectangle(window.innerWidth/2, window.innerHeight+40, 5000, 100, { isStatic: true, render: {fillStyle:'#222'} });
+    World.add(world, ground);
+
+    const mouse = Mouse.create(render.canvas);
+    const mouseConstraint = MouseConstraint.create(engine, {
+        mouse: mouse,
+        constraint: { stiffness: 0.1, render: { visible: false } }
+    });
+    World.add(world, mouseConstraint);
+
+    // CLICK & TOUCH SYSTEM
+    const handleInput = (e) => {
+        const x = e.clientX || (e.touches ? e.touches[0].clientX : 0);
+        const y = e.clientY || (e.touches ? e.touches[0].clientY : 0);
+        if (x < 180) return;
+        const pos = { x, y };
+
+        if (currentMode === 'spawn_melon') createHuman(pos.x, pos.y, '#94f24e');
+        if (currentMode === 'spawn_bot') createHuman(pos.x, pos.y, '#555');
+        if (currentMode === 'obj_box') World.add(world, Bodies.rectangle(pos.x, pos.y, 60, 60, {render:{fillStyle:'#5d4037'}}));
+        if (currentMode === 'obj_brick') World.add(world, Bodies.rectangle(pos.x, pos.y, 40, 20, {render:{fillStyle:'#b71c1c'}}));
+        
+        if (currentMode.includes('gun')) fireGun(pos, currentMode);
+        if (currentMode === 'knife' || currentMode === 'chainsaw') melee(pos, currentMode);
+        if (currentMode.includes('bomb')) explode(pos, currentMode);
+    };
+
+    window.addEventListener('mousedown', handleInput);
+    window.addEventListener('touchstart', handleInput);
+}
+
+function createHuman(x, y, color) {
+    const group = Body.nextGroup(true);
+    const head = Bodies.circle(x, y-70, 16, { collisionFilter: {group}, label:'limb', render:{fillStyle:color} });
+    const chest = Bodies.rectangle(x, y-15, 30, 50, { collisionFilter: {group}, label:'limb', render:{fillStyle:color} });
+    const armL = Bodies.rectangle(x-25, y-15, 10, 35, { collisionFilter: {group}, label:'limb', render:{fillStyle:color} });
+    const armR = Bodies.rectangle(x+25, y-15, 10, 35, { collisionFilter: {group}, label:'limb', render:{fillStyle:color} });
+    const legL = Bodies.rectangle(x-10, y+35, 12, 42, { collisionFilter: {group}, label:'limb', render:{fillStyle:'#222'} });
+    const legR = Bodies.rectangle(x+10, y+35, 12, 42, { collisionFilter: {group}, label:'limb', render:{fillStyle:'#222'} });
+
+    const joints = [
+        Constraint.create({ bodyA: head, bodyB: chest, pointA: {x:0, y:16}, pointB: {x:0, y:-25}, stiffness: 0.3, label:'joint' }),
+        Constraint.create({ bodyA: chest, bodyB: armL, pointA: {x:-15, y:-20}, pointB: {x:5, y:-15}, stiffness: 0.3, label:'joint' }),
+        Constraint.create({ bodyA: chest, bodyB: armR, pointA: {x:15, y:-20}, pointB: {x:-5, y:-15}, stiffness: 0.3, label:'joint' }),
+        Constraint.create({ bodyA: chest, bodyB: legL, pointA: {x:-10, y:25}, pointB: {x:0, y:-20}, stiffness: 0.3, label:'joint' }),
+        Constraint.create({ bodyA: chest, bodyB: legR, pointA: {x:10, y:25}, pointB: {x:0, y:-20}, stiffness: 0.3, label:'joint' })
+    ];
+    World.add(world, [head, chest, armL, armR, legL, legR, ...joints]);
+}
+
+function bleed(x, y, n) {
+    for(let i=0; i<n; i++) {
+        const d = Bodies.circle(x, y, Math.random()*3, { render:{fillStyle:'#900'}, friction: 0.8, label:'blood' });
+        Body.setVelocity(d, {x:(Math.random()-0.5)*10, y:(Math.random()-0.5)*10});
+        World.add(world, d);
+        setTimeout(() => Body.setStatic(d, true), 3000);
+    }
+}
+
+function fireGun(pos, type) {
+    const bodies = Composite.allBodies(world);
+    bodies.forEach(b => {
+        if (b.label === 'limb' && Matter.Bounds.contains(b.bounds, pos)) {
+            bleed(pos.x, pos.y, 10);
+            b.render.fillStyle = '#600';
+            if (type === 'gun_sniper') {
+                Composite.allConstraints(world).forEach(c => {
+                    if (Vector.magnitude(Vector.sub(pos, c.bodyA.position)) < 40) World.remove(world, c);
+                });
+            }
+        }
+    });
+}
+
+function melee(pos, type) {
+    Composite.allBodies(world).forEach(b => {
+        if (b.label === 'limb' && Vector.magnitude(Vector.sub(pos, b.position)) < 60) {
+            bleed(pos.x, pos.y, 15);
+            if (type === 'chainsaw') {
+                Composite.allConstraints(world).forEach(c => {
+                    if (Vector.magnitude(Vector.sub(pos, c.bodyA.position)) < 50) World.remove(world, c);
+                });
+            }
+        }
+    });
+}
+
+function explode(pos, type) {
+    const rad = type === 'bomb_nuke' ? 1500 : 300;
+    const force = type === 'bomb_nuke' ? 20 : 5;
+    bleed(pos.x, pos.y, 40);
+    Composite.allConstraints(world).forEach(c => {
+        if (Vector.magnitude(Vector.sub(pos, c.bodyA.position)) < rad/2) World.remove(world, c);
+    });
+    Composite.allBodies(world).forEach(b => {
+        const d = Vector.magnitude(Vector.sub(pos, b.position));
+        if (d < rad) Body.applyForce(b, b.position, Vector.mult(Vector.normalise(Vector.sub(b.position, pos)), force));
+    });
+}
+
+window.oncontextmenu = (e) => e.preventDefault();
+</script>
+</body>
+</html>
